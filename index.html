@@ -47,14 +47,13 @@
     }
 
     .header h1 {
-      font-size: 1.25rem;
+      font-size: 1.2rem;
       font-weight: 700;
-      letter-spacing: 0.3px;
     }
 
     .stats {
       display: flex;
-      gap: 10px;
+      gap: 8px;
       font-size: 0.85rem;
       font-weight: 600;
     }
@@ -82,20 +81,59 @@
       padding: 24px;
     }
 
+    .loader-box {
+      text-align: center;
+      padding: 40px 20px;
+    }
+
+    .spinner {
+      width: 44px;
+      height: 44px;
+      border: 4px solid #e5e7eb;
+      border-top: 4px solid #4f46e5;
+      border-radius: 50%;
+      margin: 0 auto 16px;
+      animation: spin 0.9s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .mode-pill {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 10px;
+      margin-bottom: 10px;
+      margin-right: 6px;
+    }
+
+    .mode-live {
+      background: #dcfce7;
+      color: #166534;
+    }
+
+    .mode-offline {
+      background: #fef3c7;
+      color: #92400e;
+    }
+
     .category-tag {
       display: inline-block;
       background: #eef2ff;
       color: #4f46e5;
-      font-size: 0.78rem;
+      font-size: 0.75rem;
       font-weight: 700;
       text-transform: uppercase;
-      padding: 5px 12px;
-      border-radius: 12px;
+      padding: 4px 10px;
+      border-radius: 10px;
       margin-bottom: 12px;
     }
 
     .question-text {
-      font-size: 1.2rem;
+      font-size: 1.15rem;
       font-weight: 700;
       line-height: 1.45;
       margin-bottom: 20px;
@@ -115,7 +153,7 @@
       border: 2px solid #e5e7eb;
       border-radius: 14px;
       padding: 14px 16px;
-      font-size: 1rem;
+      font-size: 0.98rem;
       font-weight: 600;
       color: #374151;
       cursor: pointer;
@@ -219,7 +257,6 @@
       display: block;
     }
 
-    /* Result Screen */
     .result-screen {
       text-align: center;
       padding: 32px 24px;
@@ -270,9 +307,17 @@
       <div class="progress-bar" id="progress-bar"></div>
     </div>
 
-    <div class="content" id="quiz-screen">
-      <div class="category-tag" id="category-tag">Math</div>
-      <div class="question-text" id="question-text">Loading question...</div>
+    <div class="loader-box" id="loader-box">
+      <div class="spinner"></div>
+      <p style="font-weight: 600; color: #4b5563;">Loading fresh questions...</p>
+    </div>
+
+    <div class="content" id="quiz-screen" style="display: none;">
+      <div>
+        <span class="mode-pill mode-live" id="mode-pill">● LIVE QUESTIONS</span>
+        <span class="category-tag" id="category-tag">General</span>
+      </div>
+      <div class="question-text" id="question-text">Loading...</div>
       <div class="options-list" id="options-list"></div>
       <div class="feedback-box" id="feedback-box"></div>
       <button class="next-btn" id="next-btn">Next Question ➔</button>
@@ -282,88 +327,33 @@
       <div class="trophy" id="trophy-icon">🏆</div>
       <div class="result-title" id="result-title">Well Done!</div>
       <div class="result-score">You scored <span id="final-score">0</span> out of <span id="total-questions">10</span></div>
-      <button class="restart-btn" id="restart-btn">Play Again 🔄</button>
+      <button class="restart-btn" id="restart-btn">Play New Quiz 🔄</button>
     </div>
   </div>
 
   <script>
-    const quizData = [
-      {
-        category: "Science",
-        question: "Which part of a plant absorbs water and minerals from the soil?",
-        options: ["Leaves", "Stem", "Roots", "Flowers"],
-        answer: 2,
-        fact: "Roots anchor the plant and absorb water and nutrients from the soil."
-      },
-      {
-        category: "Mathematics",
-        question: "What is the value of 15 × 12?",
-        options: ["160", "170", "180", "190"],
-        answer: 2,
-        fact: "15 × 10 = 150, plus 15 × 2 = 30, which equals 180."
-      },
-      {
-        category: "Social Studies",
-        question: "Which is the largest continent in the world by area?",
-        options: ["Africa", "Asia", "Europe", "North America"],
-        answer: 1,
-        fact: "Asia is the largest and most populous continent on Earth."
-      },
-      {
-        category: "English",
-        question: "Choose the correct plural form of the word 'Child':",
-        options: ["Childs", "Childrens", "Children", "Childes"],
-        answer: 2,
-        fact: "'Children' is the irregular plural form of 'child'."
-      },
-      {
-        category: "Science",
-        question: "Which gas do plants absorb from the air during photosynthesis?",
-        options: ["Oxygen", "Nitrogen", "Carbon Dioxide", "Hydrogen"],
-        answer: 2,
-        fact: "Plants take in Carbon Dioxide and release Oxygen during photosynthesis."
-      },
-      {
-        category: "Mathematics",
-        question: "How many degrees are there in a right angle?",
-        options: ["45°", "90°", "180°", "360°"],
-        answer: 1,
-        fact: "A right angle always measures exactly 90 degrees."
-      },
-      {
-        category: "General Knowledge",
-        question: "Which planet is known as the 'Red Planet'?",
-        options: ["Venus", "Jupiter", "Mars", "Saturn"],
-        answer: 2,
-        fact: "Mars looks reddish due to iron oxide (rust) on its surface."
-      },
-      {
-        category: "Science",
-        question: "Which sense organ helps us maintain body balance?",
-        options: ["Eyes", "Ears", "Nose", "Skin"],
-        answer: 1,
-        fact: "The inner ear contains fluid-filled canals that help control balance."
-      },
-      {
-        category: "Mathematics",
-        question: "What is 3/4 expressed as a percentage?",
-        options: ["25%", "50%", "75%", "80%"],
-        answer: 2,
-        fact: "(3 ÷ 4) × 100 = 75%."
-      },
-      {
-        category: "General Knowledge",
-        question: "Who is known as the 'Missile Man of India'?",
-        options: ["C.V. Raman", "Dr. A.P.J. Abdul Kalam", "Vikram Sarabhai", "Homi J. Bhabha"],
-        answer: 1,
-        fact: "Dr. A.P.J. Abdul Kalam played a leading role in India's missile and space programs."
-      }
+    const offlineFallback = [
+      { category: "Science", question: "Which part of a plant absorbs water from the soil?", options: ["Leaves", "Stem", "Roots", "Flowers"], answer: 2 },
+      { category: "Mathematics", question: "What is the value of 15 × 12?", options: ["160", "170", "180", "190"], answer: 2 },
+      { category: "Geography", question: "Which is the largest continent in the world?", options: ["Africa", "Asia", "Europe", "North America"], answer: 1 },
+      { category: "Science", question: "Which gas do plants absorb during photosynthesis?", options: ["Oxygen", "Nitrogen", "Carbon Dioxide", "Hydrogen"], answer: 2 },
+      { category: "Mathematics", question: "How many degrees are in a right angle?", options: ["45°", "90°", "180°", "360°"], answer: 1 },
+      { category: "Science", question: "Which planet is known as the 'Red Planet'?", options: ["Venus", "Jupiter", "Mars", "Saturn"], answer: 2 },
+      { category: "General Knowledge", question: "Who is known as the 'Missile Man of India'?", options: ["C.V. Raman", "Dr. A.P.J. Abdul Kalam", "Vikram Sarabhai", "Homi J. Bhabha"], answer: 1 },
+      { category: "Mathematics", question: "What is 3/4 expressed as a percentage?", options: ["25%", "50%", "75%", "80%"], answer: 2 },
+      { category: "Science", question: "What is the boiling point of water at sea level?", options: ["50°C", "90°C", "100°C", "120°C"], answer: 2 },
+      { category: "Geography", question: "Which is the longest river in the world?", options: ["Amazon", "Nile", "Ganga", "Yangtze"], answer: 1 }
     ];
 
+    let quizData = [];
     let currentIndex = 0;
     let score = 0;
     let streak = 0;
 
+    const loaderBox = document.getElementById("loader-box");
+    const quizScreen = document.getElementById("quiz-screen");
+    const resultScreen = document.getElementById("result-screen");
+    const modePill = document.getElementById("mode-pill");
     const categoryTag = document.getElementById("category-tag");
     const questionText = document.getElementById("question-text");
     const optionsList = document.getElementById("options-list");
@@ -372,8 +362,62 @@
     const scoreBadge = document.getElementById("score-badge");
     const streakBadge = document.getElementById("streak-badge");
     const progressBar = document.getElementById("progress-bar");
-    const quizScreen = document.getElementById("quiz-screen");
-    const resultScreen = document.getElementById("result-screen");
+
+    function decodeHTML(html) {
+      const txt = document.createElement("textarea");
+      txt.innerHTML = html;
+      return txt.value;
+    }
+
+    function shuffleArray(arr) {
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
+    async function fetchQuestions() {
+      loaderBox.style.display = "block";
+      quizScreen.style.display = "none";
+      resultScreen.classList.remove("show");
+
+      try {
+        const res = await fetch("https://opentdb.com/api.php?amount=10&difficulty=easy&type=multiple");
+        const data = await res.json();
+
+        if (data.response_code === 0 && data.results.length > 0) {
+          quizData = data.results.map(item => {
+            const correct = decodeHTML(item.correct_answer);
+            const incorrect = item.incorrect_answers.map(ans => decodeHTML(ans));
+            const allOptions = shuffleArray([correct, ...incorrect]);
+            return {
+              category: decodeHTML(item.category).replace("Entertainment: ", "").replace("Science: ", ""),
+              question: decodeHTML(item.question),
+              options: allOptions,
+              answer: allOptions.indexOf(correct)
+            };
+          });
+          modePill.textContent = "● LIVE QUESTIONS";
+          modePill.className = "mode-pill mode-live";
+        } else {
+          throw new Error("Empty API response");
+        }
+      } catch (err) {
+        quizData = shuffleArray([...offlineFallback]);
+        modePill.textContent = "● OFFLINE MODE";
+        modePill.className = "mode-pill mode-offline";
+      }
+
+      currentIndex = 0;
+      score = 0;
+      streak = 0;
+      scoreBadge.textContent = "Score: 0";
+      streakBadge.textContent = "🔥 0";
+      loaderBox.style.display = "none";
+      quizScreen.style.display = "block";
+      loadQuestion();
+    }
 
     function playTone(isCorrect) {
       try {
@@ -384,9 +428,7 @@
         gain.connect(ctx.destination);
         osc.type = isCorrect ? "sine" : "sawtooth";
         osc.frequency.setValueAtTime(isCorrect ? 587.33 : 220, ctx.currentTime);
-        if (isCorrect) {
-          osc.frequency.setValueAtTime(880, ctx.currentTime + 0.12);
-        }
+        if (isCorrect) osc.frequency.setValueAtTime(880, ctx.currentTime + 0.12);
         gain.gain.setValueAtTime(0.15, ctx.currentTime);
         gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.3);
         osc.start();
@@ -424,14 +466,14 @@
         selectedBtn.classList.add("correct");
         score++;
         streak++;
-        feedbackBox.textContent = `✅ Correct! ${current.fact}`;
+        feedbackBox.textContent = "✅ Correct Answer!";
         feedbackBox.className = "feedback-box show good";
         playTone(true);
       } else {
         selectedBtn.classList.add("wrong");
         allBtns[current.answer].classList.add("correct");
         streak = 0;
-        feedbackBox.textContent = `❌ Oops! ${current.fact}`;
+        feedbackBox.textContent = `❌ Wrong! Correct answer: ${current.options[current.answer]}`;
         feedbackBox.className = "feedback-box show bad";
         playTone(false);
       }
@@ -473,17 +515,10 @@
     }
 
     document.getElementById("restart-btn").onclick = () => {
-      currentIndex = 0;
-      score = 0;
-      streak = 0;
-      scoreBadge.textContent = "Score: 0";
-      streakBadge.textContent = "🔥 0";
-      resultScreen.classList.remove("show");
-      quizScreen.style.display = "block";
-      loadQuestion();
+      fetchQuestions();
     };
 
-    loadQuestion();
+    fetchQuestions();
   </script>
 </body>
 </html>

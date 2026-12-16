@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Brain Booster Quiz</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      color: #1f2937;
+    }
+
+    .app-container {
+      background: #ffffff;
+      width: 100%;
+      max-width: 480px;
+      border-radius: 24px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25);
+      overflow: hidden;
+      animation: fadeIn 0.4s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .header {
+      background: #4f46e5;
+      color: #ffffff;
+      padding: 20px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .header h1 {
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+    }
+
+    .stats {
+      display: flex;
+      gap: 10px;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+
+    .badge {
+      background: rgba(255, 255, 255, 0.2);
+      padding: 6px 12px;
+      border-radius: 20px;
+    }
+
+    .progress-bar-wrap {
+      width: 100%;
+      height: 6px;
+      background: #e5e7eb;
+    }
+
+    .progress-bar {
+      height: 100%;
+      background: #10b981;
+      width: 0%;
+      transition: width 0.35s ease;
+    }
+
+    .content {
+      padding: 24px;
+    }
+
+    .category-tag {
+      display: inline-block;
+      background: #eef2ff;
+      color: #4f46e5;
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      padding: 5px 12px;
+      border-radius: 12px;
+      margin-bottom: 12px;
+    }
+
+    .question-text {
+      font-size: 1.2rem;
+      font-weight: 700;
+      line-height: 1.45;
+      margin-bottom: 20px;
+      color: #111827;
+    }
+
+    .options-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .option-btn {
+      width: 100%;
+      text-align: left;
+      background: #f9fafb;
+      border: 2px solid #e5e7eb;
+      border-radius: 14px;
+      padding: 14px 16px;
+      font-size: 1rem;
+      font-weight: 600;
+      color: #374151;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .option-btn:hover:not(:disabled) {
+      border-color: #6366f1;
+      background: #eef2ff;
+    }
+
+    .option-btn:disabled {
+      cursor: default;
+    }
+
+    .option-letter {
+      background: #e5e7eb;
+      color: #374151;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.85rem;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .option-btn.correct {
+      background: #ecfdf5;
+      border-color: #10b981;
+      color: #065f46;
+    }
+
+    .option-btn.correct .option-letter {
+      background: #10b981;
+      color: #ffffff;
+    }
+
+    .option-btn.wrong {
+      background: #fef2f2;
+      border-color: #ef4444;
+      color: #991b1b;
+    }
+
+    .option-btn.wrong .option-letter {
+      background: #ef4444;
+      color: #ffffff;
+    }
+
+    .feedback-box {
+      margin-top: 16px;
+      padding: 12px 16px;
+      border-radius: 12px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      display: none;
+    }
+
+    .feedback-box.show {
+      display: block;
+    }
+
+    .feedback-box.good {
+      background: #d1fae5;
+      color: #065f46;
+    }
+
+    .feedback-box.bad {
+      background: #fee2e2;
+      color: #991b1b;
+    }
+
+    .next-btn, .restart-btn {
+      margin-top: 20px;
+      width: 100%;
+      background: #4f46e5;
+      color: #ffffff;
+      border: none;
+      border-radius: 14px;
+      padding: 15px;
+      font-size: 1.05rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.2s ease;
+    }
+
+    .next-btn:hover, .restart-btn:hover {
+      background: #4338ca;
+    }
+
+    .next-btn {
+      display: none;
+    }
+
+    .next-btn.show {
+      display: block;
+    }
+
+    /* Result Screen */
+    .result-screen {
+      text-align: center;
+      padding: 32px 24px;
+      display: none;
+    }
+
+    .result-screen.show {
+      display: block;
+    }
+
+    .trophy {
+      font-size: 4rem;
+      margin-bottom: 12px;
+    }
+
+    .result-title {
+      font-size: 1.6rem;
+      font-weight: 800;
+      color: #111827;
+      margin-bottom: 8px;
+    }
+
+    .result-score {
+      font-size: 1.15rem;
+      color: #4b5563;
+      margin-bottom: 24px;
+    }
+
+    .result-score span {
+      color: #4f46e5;
+      font-weight: 800;
+      font-size: 1.4rem;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-container">
+    <div class="header">
+      <h1>Brain Booster Quiz</h1>
+      <div class="stats">
+        <div class="badge" id="score-badge">Score: 0</div>
+        <div class="badge" id="streak-badge">🔥 0</div>
+      </div>
+    </div>
+
+    <div class="progress-bar-wrap">
+      <div class="progress-bar" id="progress-bar"></div>
+    </div>
+
+    <div class="content" id="quiz-screen">
+      <div class="category-tag" id="category-tag">Math</div>
+      <div class="question-text" id="question-text">Loading question...</div>
+      <div class="options-list" id="options-list"></div>
+      <div class="feedback-box" id="feedback-box"></div>
+      <button class="next-btn" id="next-btn">Next Question ➔</button>
+    </div>
+
+    <div class="result-screen" id="result-screen">
+      <div class="trophy" id="trophy-icon">🏆</div>
+      <div class="result-title" id="result-title">Well Done!</div>
+      <div class="result-score">You scored <span id="final-score">0</span> out of <span id="total-questions">10</span></div>
+      <button class="restart-btn" id="restart-btn">Play Again 🔄</button>
+    </div>
+  </div>
+
+  <script>
+    const quizData = [
+      {
+        category: "Science",
+        question: "Which part of a plant absorbs water and minerals from the soil?",
+        options: ["Leaves", "Stem", "Roots", "Flowers"],
+        answer: 2,
+        fact: "Roots anchor the plant and absorb water and nutrients from the soil."
+      },
+      {
+        category: "Mathematics",
+        question: "What is the value of 15 × 12?",
+        options: ["160", "170", "180", "190"],
+        answer: 2,
+        fact: "15 × 10 = 150, plus 15 × 2 = 30, which equals 180."
+      },
+      {
+        category: "Social Studies",
+        question: "Which is the largest continent in the world by area?",
+        options: ["Africa", "Asia", "Europe", "North America"],
+        answer: 1,
+        fact: "Asia is the largest and most populous continent on Earth."
+      },
+      {
+        category: "English",
+        question: "Choose the correct plural form of the word 'Child':",
+        options: ["Childs", "Childrens", "Children", "Childes"],
+        answer: 2,
+        fact: "'Children' is the irregular plural form of 'child'."
+      },
+      {
+        category: "Science",
+        question: "Which gas do plants absorb from the air during photosynthesis?",
+        options: ["Oxygen", "Nitrogen", "Carbon Dioxide", "Hydrogen"],
+        answer: 2,
+        fact: "Plants take in Carbon Dioxide and release Oxygen during photosynthesis."
+      },
+      {
+        category: "Mathematics",
+        question: "How many degrees are there in a right angle?",
+        options: ["45°", "90°", "180°", "360°"],
+        answer: 1,
+        fact: "A right angle always measures exactly 90 degrees."
+      },
+      {
+        category: "General Knowledge",
+        question: "Which planet is known as the 'Red Planet'?",
+        options: ["Venus", "Jupiter", "Mars", "Saturn"],
+        answer: 2,
+        fact: "Mars looks reddish due to iron oxide (rust) on its surface."
+      },
+      {
+        category: "Science",
+        question: "Which sense organ helps us maintain body balance?",
+        options: ["Eyes", "Ears", "Nose", "Skin"],
+        answer: 1,
+        fact: "The inner ear contains fluid-filled canals that help control balance."
+      },
+      {
+        category: "Mathematics",
+        question: "What is 3/4 expressed as a percentage?",
+        options: ["25%", "50%", "75%", "80%"],
+        answer: 2,
+        fact: "(3 ÷ 4) × 100 = 75%."
+      },
+      {
+        category: "General Knowledge",
+        question: "Who is known as the 'Missile Man of India'?",
+        options: ["C.V. Raman", "Dr. A.P.J. Abdul Kalam", "Vikram Sarabhai", "Homi J. Bhabha"],
+        answer: 1,
+        fact: "Dr. A.P.J. Abdul Kalam played a leading role in India's missile and space programs."
+      }
+    ];
+
+    let currentIndex = 0;
+    let score = 0;
+    let streak = 0;
+
+    const categoryTag = document.getElementById("category-tag");
+    const questionText = document.getElementById("question-text");
+    const optionsList = document.getElementById("options-list");
+    const feedbackBox = document.getElementById("feedback-box");
+    const nextBtn = document.getElementById("next-btn");
+    const scoreBadge = document.getElementById("score-badge");
+    const streakBadge = document.getElementById("streak-badge");
+    const progressBar = document.getElementById("progress-bar");
+    const quizScreen = document.getElementById("quiz-screen");
+    const resultScreen = document.getElementById("result-screen");
+
+    function playTone(isCorrect) {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.type = isCorrect ? "sine" : "sawtooth";
+        osc.frequency.setValueAtTime(isCorrect ? 587.33 : 220, ctx.currentTime);
+        if (isCorrect) {
+          osc.frequency.setValueAtTime(880, ctx.currentTime + 0.12);
+        }
+        gain.gain.setValueAtTime(0.15, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.3);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.3);
+      } catch (e) {}
+    }
+
+    function loadQuestion() {
+      const current = quizData[currentIndex];
+      categoryTag.textContent = `${current.category} • Q${currentIndex + 1}/${quizData.length}`;
+      questionText.textContent = current.question;
+      optionsList.innerHTML = "";
+      feedbackBox.className = "feedback-box";
+      feedbackBox.textContent = "";
+      nextBtn.classList.remove("show");
+
+      progressBar.style.width = `${(currentIndex / quizData.length) * 100}%`;
+
+      const letters = ["A", "B", "C", "D"];
+      current.options.forEach((opt, idx) => {
+        const btn = document.createElement("button");
+        btn.className = "option-btn";
+        btn.innerHTML = `<span class="option-letter">${letters[idx]}</span><span>${opt}</span>`;
+        btn.onclick = () => selectAnswer(idx, btn);
+        optionsList.appendChild(btn);
+      });
+    }
+
+    function selectAnswer(selectedIndex, selectedBtn) {
+      const current = quizData[currentIndex];
+      const allBtns = optionsList.querySelectorAll(".option-btn");
+      allBtns.forEach(b => b.disabled = true);
+
+      if (selectedIndex === current.answer) {
+        selectedBtn.classList.add("correct");
+        score++;
+        streak++;
+        feedbackBox.textContent = `✅ Correct! ${current.fact}`;
+        feedbackBox.className = "feedback-box show good";
+        playTone(true);
+      } else {
+        selectedBtn.classList.add("wrong");
+        allBtns[current.answer].classList.add("correct");
+        streak = 0;
+        feedbackBox.textContent = `❌ Oops! ${current.fact}`;
+        feedbackBox.className = "feedback-box show bad";
+        playTone(false);
+      }
+
+      scoreBadge.textContent = `Score: ${score}`;
+      streakBadge.textContent = `🔥 ${streak}`;
+      nextBtn.textContent = currentIndex === quizData.length - 1 ? "See Results 🏆" : "Next Question ➔";
+      nextBtn.classList.add("show");
+    }
+
+    nextBtn.onclick = () => {
+      currentIndex++;
+      if (currentIndex < quizData.length) {
+        loadQuestion();
+      } else {
+        showResults();
+      }
+    };
+
+    function showResults() {
+      progressBar.style.width = "100%";
+      quizScreen.style.display = "none";
+      resultScreen.classList.add("show");
+      document.getElementById("final-score").textContent = score;
+      document.getElementById("total-questions").textContent = quizData.length;
+
+      const title = document.getElementById("result-title");
+      const trophy = document.getElementById("trophy-icon");
+      if (score >= 8) {
+        trophy.textContent = "🏆";
+        title.textContent = "Outstanding Champion!";
+      } else if (score >= 5) {
+        trophy.textContent = "🌟";
+        title.textContent = "Great Job!";
+      } else {
+        trophy.textContent = "👍";
+        title.textContent = "Good Effort! Try Again!";
+      }
+    }
+
+    document.getElementById("restart-btn").onclick = () => {
+      currentIndex = 0;
+      score = 0;
+      streak = 0;
+      scoreBadge.textContent = "Score: 0";
+      streakBadge.textContent = "🔥 0";
+      resultScreen.classList.remove("show");
+      quizScreen.style.display = "block";
+      loadQuestion();
+    };
+
+    loadQuestion();
+  </script>
+</body>
+</html>

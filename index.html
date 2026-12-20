@@ -36,16 +36,18 @@
       text-align: center;
       margin-bottom: 14px;
       position: relative;
+      padding: 0 42px;
     }
 
     .header h1 {
-      font-size: 1.55rem;
+      font-size: 1.45rem;
       color: #1e3a8a;
       margin-bottom: 4px;
+      line-height: 1.2;
     }
 
     .header p {
-      font-size: 0.88rem;
+      font-size: 0.85rem;
       color: #6b7280;
     }
 
@@ -58,7 +60,7 @@
       border-radius: 50%;
       width: 36px;
       height: 36px;
-      font-size: 1.1rem;
+      font-size: 1.05rem;
       cursor: pointer;
       display: flex;
       align-items: center;
@@ -325,7 +327,6 @@
       playTone(200, 0.25, "square", 0.07);
     }
 
-    // Unlock audio on first touch/click
     document.addEventListener("pointerdown", () => getAudioCtx(), { once: true });
 
     const indiaBank = [
@@ -347,4 +348,269 @@
       { q: "Which is the highest mountain peak located in India?", options: ["Kanchenjunga", "Nanda Devi", "Anamudi", "Aravalli"], answer: 0 },
       { q: "How many spokes are there in the Ashoka Chakra on the Indian flag?", options: ["12", "18", "24", "32"], answer: 2 },
       { q: "Which harvest festival is widely celebrated in Telangana and Andhra Pradesh in January?", options: ["Bihu", "Makar Sankranti", "Lohri", "Baisakhi"], answer: 1 },
-      { q: "Who is called the 'Missile Man of India'?", options:
+      { q: "Who is called the 'Missile Man of India'?", options: ["Vikram Sarabhai", "C. V. Raman", "Dr. A. P. J. Abdul Kalam", "Homi Bhabha"], answer: 2 },
+      { q: "Which classical dance form originated in Andhra Pradesh?", options: ["Bharatanatyam", "Kathak", "Kuchipudi", "Odissi"], answer: 2 },
+      { q: "Which Indian city is known as the 'Silicon Valley of India'?", options: ["Hyderabad", "Pune", "Bengaluru", "Chennai"], answer: 2 },
+      { q: "Which is the longest river flowing entirely within India?", options: ["Ganga", "Godavari", "Yamuna", "Narmada"], answer: 1 },
+      { q: "Who was the first President of India?", options: ["Dr. S. Radhakrishnan", "Dr. Rajendra Prasad", "Zakir Husain", "V. V. Giri"], answer: 1 },
+      { q: "In which state is the famous Sun Temple of Konark located?", options: ["West Bengal", "Odisha", "Bihar", "Assam"], answer: 1 },
+      { q: "What is the currency of India?", options: ["Dollar", "Indian Rupee", "Taka", "Dirham"], answer: 1 }
+    ];
+
+    const intlFallbackBank = [
+      { q: "Which is the largest planet in our solar system?", options: ["Earth", "Saturn", "Jupiter", "Mars"], answer: 2 },
+      { q: "What is the capital of Japan?", options: ["Seoul", "Beijing", "Tokyo", "Bangkok"], answer: 2 },
+      { q: "Which ocean is the largest on Earth?", options: ["Atlantic", "Indian", "Arctic", "Pacific"], answer: 3 },
+      { q: "How many continents are there on Earth?", options: ["5", "6", "7", "8"], answer: 2 },
+      { q: "Which gas do plants absorb from the atmosphere?", options: ["Oxygen", "Nitrogen", "Carbon Dioxide", "Hydrogen"], answer: 2 },
+      { q: "Who painted the Mona Lisa?", options: ["Vincent van Gogh", "Pablo Picasso", "Leonardo da Vinci", "Michelangelo"], answer: 2 },
+      { q: "Which is the longest river in the world?", options: ["Amazon", "Nile", "Yangtze", "Mississippi"], answer: 1 },
+      { q: "What is the chemical symbol for water?", options: ["O2", "CO2", "H2O", "NaCl"], answer: 2 },
+      { q: "Which country is home to the Great Barrier Reef?", options: ["Australia", "Brazil", "South Africa", "USA"], answer: 0 },
+      { q: "Which planet is known as the Red Planet?", options: ["Venus", "Mars", "Mercury", "Jupiter"], answer: 1 },
+      { q: "What is the currency of the United Kingdom?", options: ["Euro", "Dollar", "Pound Sterling", "Franc"], answer: 2 },
+      { q: "Which is the tallest mountain in the world?", options: ["K2", "Mount Everest", "Kangchenjunga", "Kilimanjaro"], answer: 1 },
+      { q: "In which country are the Pyramids of Giza located?", options: ["Mexico", "Peru", "Egypt", "Greece"], answer: 2 },
+      { q: "How many players are on a standard soccer (football) team on the field?", options: ["9", "10", "11", "12"], answer: 2 },
+      { q: "Which is the smallest country in the world?", options: ["Monaco", "Vatican City", "Malta", "Singapore"], answer: 1 }
+    ];
+
+    let usedIndiaIndices = [];
+    let usedIntlFallbackIndices = [];
+    let sessionToken = null;
+    let currentSet = [];
+    let setNumber = 1;
+    let currentIndex = 0;
+    let score = 0;
+    let timeLeft = QUESTION_TIME;
+    let timerInterval = null;
+
+    const soundToggleBtn = document.getElementById("sound-toggle");
+    const loadingScreen = document.getElementById("loading-screen");
+    const quizScreen = document.getElementById("quiz-screen");
+    const resultScreen = document.getElementById("result-screen");
+    const setSubtitleEl = document.getElementById("set-subtitle");
+    const sourceTagEl = document.getElementById("source-tag");
+    const timerBadgeEl = document.getElementById("timer-badge");
+    const qCountEl = document.getElementById("q-count");
+    const scoreTextEl = document.getElementById("score-text");
+    const progressFillEl = document.getElementById("progress-fill");
+    const questionTextEl = document.getElementById("question-text");
+    const optionsContainerEl = document.getElementById("options-container");
+    const timeoutMsgEl = document.getElementById("timeout-msg");
+    const nextBtn = document.getElementById("next-btn");
+    const resultTitleEl = document.getElementById("result-title");
+    const finalScoreEl = document.getElementById("final-score");
+    const resultMessageEl = document.getElementById("result-message");
+    const nextSetBtn = document.getElementById("next-set-btn");
+
+    soundToggleBtn.addEventListener("click", () => {
+      soundEnabled = !soundEnabled;
+      soundToggleBtn.textContent = soundEnabled ? "🔊" : "🔇";
+    });
+
+    function shuffle(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function decodeHTML(str) {
+      const txt = document.createElement("textarea");
+      txt.innerHTML = str;
+      return txt.value;
+    }
+
+    function pickFromBank(bank, usedArr, count, tag) {
+      let available = bank.map((_, idx) => idx).filter((idx) => !usedArr.includes(idx));
+      if (available.length < count) {
+        usedArr.length = 0;
+        available = bank.map((_, idx) => idx);
+      }
+      const chosen = shuffle(available).slice(0, count);
+      usedArr.push(...chosen);
+      return chosen.map((idx) => ({ ...bank[idx], tag }));
+    }
+
+    async function fetchWithTimeout(url, timeoutMs = 3000) {
+      const controller = new AbortController();
+      const id = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        const res = await fetch(url, { signal: controller.signal });
+        clearTimeout(id);
+        return res;
+      } catch (e) {
+        clearTimeout(id);
+        throw e;
+      }
+    }
+
+    async function fetchInternationalQuestions(count) {
+      try {
+        if (!sessionToken) {
+          const tokenRes = await fetchWithTimeout("https://opentdb.com/api_token.php?command=request", 2500);
+          const tokenData = await tokenRes.json();
+          if (tokenData.response_code === 0) sessionToken = tokenData.token;
+        }
+        const url = `https://opentdb.com/api.php?amount=${count}&type=multiple${sessionToken ? `&token=${sessionToken}` : ""}`;
+        const res = await fetchWithTimeout(url, 3000);
+        const data = await res.json();
+
+        if (data.response_code === 4 && sessionToken) {
+          await fetchWithTimeout(`https://opentdb.com/api_token.php?command=reset&token=${sessionToken}`, 2000);
+          sessionToken = null;
+          return [];
+        }
+
+        if (data.response_code === 0 && data.results && data.results.length > 0) {
+          return data.results.map((item) => {
+            const correct = decodeHTML(item.correct_answer);
+            const allOpts = shuffle([correct, ...item.incorrect_answers.map(decodeHTML)]);
+            return {
+              q: decodeHTML(item.question),
+              options: allOpts,
+              answer: allOpts.indexOf(correct),
+              tag: "International"
+            };
+          });
+        }
+      } catch (e) {
+        // Timeout or offline — fallback immediately
+      }
+      return [];
+    }
+
+    async function startNewSet() {
+      loadingScreen.classList.remove("hidden");
+      quizScreen.classList.add("hidden");
+      resultScreen.classList.add("hidden");
+      setSubtitleEl.textContent = `India + International Mixed • Set ${setNumber}`;
+
+      const indiaQs = pickFromBank(indiaBank, usedIndiaIndices, INDIA_PER_SET, "India");
+      let intlQs = await fetchInternationalQuestions(INTL_PER_SET);
+
+      if (intlQs.length < INTL_PER_SET) {
+        const needed = INTL_PER_SET - intlQs.length;
+        const fallbackQs = pickFromBank(intlFallbackBank, usedIntlFallbackIndices, needed, "International");
+        intlQs = [...intlQs, ...fallbackQs];
+      }
+
+      currentSet = shuffle([...indiaQs, ...intlQs]);
+      currentIndex = 0;
+      score = 0;
+
+      loadingScreen.classList.add("hidden");
+      quizScreen.classList.remove("hidden");
+      loadQuestion();
+    }
+
+    function startTimer() {
+      clearInterval(timerInterval);
+      timeLeft = QUESTION_TIME;
+      updateTimerDisplay();
+
+      timerInterval = setInterval(() => {
+        timeLeft--;
+        updateTimerDisplay();
+        if (timeLeft > 0 && timeLeft <= 5) {
+          playTickSound();
+        }
+        if (timeLeft <= 0) {
+          clearInterval(timerInterval);
+          handleTimeout();
+        }
+      }, 1000);
+    }
+
+    function updateTimerDisplay() {
+      timerBadgeEl.textContent = `⏱ ${timeLeft}s`;
+      timerBadgeEl.classList.remove("warning", "danger");
+      if (timeLeft <= 5) timerBadgeEl.classList.add("danger");
+      else if (timeLeft <= 10) timerBadgeEl.classList.add("warning");
+    }
+
+    function handleTimeout() {
+      playTimeoutSound();
+      const current = currentSet[currentIndex];
+      const allButtons = optionsContainerEl.querySelectorAll(".option-btn");
+      allButtons.forEach((b) => (b.disabled = true));
+      allButtons[current.answer].classList.add("correct");
+      timeoutMsgEl.textContent = "Time's up! Correct answer highlighted.";
+      nextBtn.disabled = false;
+    }
+
+    function loadQuestion() {
+      const current = currentSet[currentIndex];
+      sourceTagEl.textContent = current.tag;
+      sourceTagEl.classList.toggle("intl", current.tag === "International");
+      qCountEl.textContent = `Question ${currentIndex + 1} / ${currentSet.length}`;
+      scoreTextEl.textContent = `Score: ${score}`;
+      progressFillEl.style.width = `${((currentIndex + 1) / currentSet.length) * 100}%`;
+      questionTextEl.textContent = current.q;
+      optionsContainerEl.innerHTML = "";
+      timeoutMsgEl.textContent = "";
+      nextBtn.disabled = true;
+      nextBtn.textContent =
+        currentIndex === currentSet.length - 1 ? "Finish Set" : "Next Question";
+
+      current.options.forEach((opt, idx) => {
+        const btn = document.createElement("button");
+        btn.className = "option-btn";
+        btn.textContent = opt;
+        btn.addEventListener("click", () => selectOption(idx, btn));
+        optionsContainerEl.appendChild(btn);
+      });
+
+      startTimer();
+    }
+
+    function selectOption(selectedIdx, clickedBtn) {
+      clearInterval(timerInterval);
+      const current = currentSet[currentIndex];
+      const allButtons = optionsContainerEl.querySelectorAll(".option-btn");
+      allButtons.forEach((b) => (b.disabled = true));
+
+      if (selectedIdx === current.answer) {
+        playCorrectSound();
+        clickedBtn.classList.add("correct");
+        score++;
+        scoreTextEl.textContent = `Score: ${score}`;
+      } else {
+        playWrongSound();
+        clickedBtn.classList.add("wrong");
+        allButtons[current.answer].classList.add("correct");
+      }
+
+      nextBtn.disabled = false;
+    }
+
+    nextBtn.addEventListener("click", () => {
+      currentIndex++;
+      if (currentIndex < currentSet.length) loadQuestion();
+      else showResults();
+    });
+
+    function showResults() {
+      clearInterval(timerInterval);
+      quizScreen.classList.add("hidden");
+      resultScreen.classList.remove("hidden");
+      resultTitleEl.textContent = `Set ${setNumber} Completed!`;
+      finalScoreEl.textContent = `${score} / ${currentSet.length}`;
+
+      if (score >= 9) resultMessageEl.textContent = "Excellent! Ready for the next set?";
+      else if (score >= 6) resultMessageEl.textContent = "Great job! Try a fresh set of questions.";
+      else resultMessageEl.textContent = "Good effort! Jump into the next set to improve.";
+    }
+
+    nextSetBtn.addEventListener("click", () => {
+      setNumber++;
+      startNewSet();
+    });
+
+    startNewSet();
+  </script>
+</body>
+</html>

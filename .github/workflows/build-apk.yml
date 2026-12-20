@@ -28,7 +28,10 @@ jobs:
         run: |
           mkdir -p www
           cp index.html www/
-          if [ -f "icon.png" ]; then cp icon.png www/; fi
+          if [ -f "icon.png" ]; then
+            mkdir -p assets
+            cp icon.png assets/icon.png
+          fi
 
       - name: Initialize Capacitor project
         run: |
@@ -36,6 +39,13 @@ jobs:
           npm install @capacitor/core @capacitor/cli @capacitor/android
           npx cap init "BrainBooster" "com.kodatisrinivas.brainbooster" --web-dir=www
           npx cap add android
+
+      - name: Generate Android App Icon
+        run: |
+          if [ -f "assets/icon.png" ]; then
+            npm install --save-dev @capacitor/assets
+            npx capacitor-assets generate --android
+          fi
 
       - name: Sync web files to Android
         run: npx cap sync android

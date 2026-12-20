@@ -29,11 +29,13 @@
       border-radius: 20px;
       padding: 24px;
       box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25);
+      position: relative;
     }
 
     .header {
       text-align: center;
       margin-bottom: 14px;
+      position: relative;
     }
 
     .header h1 {
@@ -45,6 +47,22 @@
     .header p {
       font-size: 0.88rem;
       color: #6b7280;
+    }
+
+    .sound-btn {
+      position: absolute;
+      top: 0;
+      right: 0;
+      background: #f3f4f6;
+      border: none;
+      border-radius: 50%;
+      width: 36px;
+      height: 36px;
+      font-size: 1.1rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
 
     .tag-row {
@@ -219,6 +237,7 @@
     <div class="header">
       <h1>BrainBooster Quiz</h1>
       <p id="set-subtitle">India + International Mixed • Set 1</p>
+      <button class="sound-btn" id="sound-toggle" title="Toggle Sound">🔊</button>
     </div>
 
     <div id="loading-screen" class="loading">
@@ -257,6 +276,58 @@
     const INDIA_PER_SET = 5;
     const INTL_PER_SET = 5;
 
+    // --- Sound Engine (Web Audio API) ---
+    let soundEnabled = true;
+    let audioCtx = null;
+
+    function getAudioCtx() {
+      if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (AudioContext) audioCtx = new AudioContext();
+      }
+      if (audioCtx && audioCtx.state === "suspended") {
+        audioCtx.resume();
+      }
+      return audioCtx;
+    }
+
+    function playTone(freq, duration, type = "sine", volume = 0.12) {
+      if (!soundEnabled) return;
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, ctx.currentTime);
+      gain.gain.setValueAtTime(volume, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + duration);
+    }
+
+    function playTickSound() {
+      playTone(880, 0.08, "sine", 0.08);
+    }
+
+    function playTimeoutSound() {
+      playTone(220, 0.25, "sawtooth", 0.1);
+      setTimeout(() => playTone(165, 0.35, "sawtooth", 0.1), 180);
+    }
+
+    function playCorrectSound() {
+      playTone(523, 0.12, "triangle", 0.14);
+      setTimeout(() => playTone(659, 0.18, "triangle", 0.14), 100);
+    }
+
+    function playWrongSound() {
+      playTone(200, 0.25, "square", 0.07);
+    }
+
+    // Unlock audio on first touch/click
+    document.addEventListener("pointerdown", () => getAudioCtx(), { once: true });
+
     const indiaBank = [
       { q: "What is the capital of India?", options: ["Mumbai", "New Delhi", "Kolkata", "Hyderabad"], answer: 1 },
       { q: "Which is the national animal of India?", options: ["Asiatic Lion", "Indian Elephant", "Bengal Tiger", "Peacock"], answer: 2 },
@@ -276,237 +347,4 @@
       { q: "Which is the highest mountain peak located in India?", options: ["Kanchenjunga", "Nanda Devi", "Anamudi", "Aravalli"], answer: 0 },
       { q: "How many spokes are there in the Ashoka Chakra on the Indian flag?", options: ["12", "18", "24", "32"], answer: 2 },
       { q: "Which harvest festival is widely celebrated in Telangana and Andhra Pradesh in January?", options: ["Bihu", "Makar Sankranti", "Lohri", "Baisakhi"], answer: 1 },
-      { q: "Who is called the 'Missile Man of India'?", options: ["Vikram Sarabhai", "C. V. Raman", "Dr. A. P. J. Abdul Kalam", "Homi Bhabha"], answer: 2 },
-      { q: "Which classical dance form originated in Andhra Pradesh?", options: ["Bharatanatyam", "Kathak", "Kuchipudi", "Odissi"], answer: 2 },
-      { q: "Which Indian city is known as the 'Silicon Valley of India'?", options: ["Hyderabad", "Pune", "Bengaluru", "Chennai"], answer: 2 },
-      { q: "Which is the longest river flowing entirely within India?", options: ["Ganga", "Godavari", "Yamuna", "Narmada"], answer: 1 },
-      { q: "Who was the first President of India?", options: ["Dr. S. Radhakrishnan", "Dr. Rajendra Prasad", "Zakir Husain", "V. V. Giri"], answer: 1 },
-      { q: "In which state is the famous Sun Temple of Konark located?", options: ["West Bengal", "Odisha", "Bihar", "Assam"], answer: 1 },
-      { q: "What is the currency of India?", options: ["Dollar", "Indian Rupee", "Taka", "Dirham"], answer: 1 }
-    ];
-
-    let usedIndiaIndices = [];
-    let sessionToken = null;
-    let currentSet = [];
-    let setNumber = 1;
-    let currentIndex = 0;
-    let score = 0;
-    let timeLeft = QUESTION_TIME;
-    let timerInterval = null;
-
-    const loadingScreen = document.getElementById("loading-screen");
-    const quizScreen = document.getElementById("quiz-screen");
-    const resultScreen = document.getElementById("result-screen");
-    const setSubtitleEl = document.getElementById("set-subtitle");
-    const sourceTagEl = document.getElementById("source-tag");
-    const timerBadgeEl = document.getElementById("timer-badge");
-    const qCountEl = document.getElementById("q-count");
-    const scoreTextEl = document.getElementById("score-text");
-    const progressFillEl = document.getElementById("progress-fill");
-    const questionTextEl = document.getElementById("question-text");
-    const optionsContainerEl = document.getElementById("options-container");
-    const timeoutMsgEl = document.getElementById("timeout-msg");
-    const nextBtn = document.getElementById("next-btn");
-    const resultTitleEl = document.getElementById("result-title");
-    const finalScoreEl = document.getElementById("final-score");
-    const resultMessageEl = document.getElementById("result-message");
-    const nextSetBtn = document.getElementById("next-set-btn");
-
-    function shuffle(arr) {
-      const copy = [...arr];
-      for (let i = copy.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [copy[i], copy[j]] = [copy[j], copy[i]];
-      }
-      return copy;
-    }
-
-    function decodeHTML(str) {
-      const txt = document.createElement("textarea");
-      txt.innerHTML = str;
-      return txt.value;
-    }
-
-    function pickIndiaQuestions(count) {
-      let available = indiaBank
-        .map((_, idx) => idx)
-        .filter((idx) => !usedIndiaIndices.includes(idx));
-
-      if (available.length < count) {
-        usedIndiaIndices = [];
-        available = indiaBank.map((_, idx) => idx);
-      }
-
-      const chosen = shuffle(available).slice(0, count);
-      usedIndiaIndices.push(...chosen);
-      return chosen.map((idx) => ({ ...indiaBank[idx], tag: "India" }));
-    }
-
-    async function ensureToken() {
-      if (sessionToken) return;
-      try {
-        const res = await fetch("https://opentdb.com/api_token.php?command=request");
-        const data = await res.json();
-        if (data.response_code === 0) sessionToken = data.token;
-      } catch (e) {
-        sessionToken = null;
-      }
-    }
-
-    async function fetchInternationalQuestions(count) {
-      try {
-        await ensureToken();
-        const url = `https://opentdb.com/api.php?amount=${count}&type=multiple${sessionToken ? `&token=${sessionToken}` : ""}`;
-        const res = await fetch(url);
-        const data = await res.json();
-
-        if (data.response_code === 4 && sessionToken) {
-          await fetch(`https://opentdb.com/api_token.php?command=reset&token=${sessionToken}`);
-          return fetchInternationalQuestions(count);
-        }
-
-        if (data.response_code === 0 && data.results.length > 0) {
-          return data.results.map((item) => {
-            const correct = decodeHTML(item.correct_answer);
-            const allOpts = shuffle([
-              correct,
-              ...item.incorrect_answers.map(decodeHTML)
-            ]);
-            return {
-              q: decodeHTML(item.question),
-              options: allOpts,
-              answer: allOpts.indexOf(correct),
-              tag: "International"
-            };
-          });
-        }
-      } catch (e) {
-        // Offline fallback
-      }
-      return [];
-    }
-
-    async function startNewSet() {
-      loadingScreen.classList.remove("hidden");
-      quizScreen.classList.add("hidden");
-      resultScreen.classList.add("hidden");
-      setSubtitleEl.textContent = `India + International Mixed • Set ${setNumber}`;
-
-      const indiaQs = pickIndiaQuestions(INDIA_PER_SET);
-      const intlQs = await fetchInternationalQuestions(INTL_PER_SET);
-
-      let combined = [...indiaQs, ...intlQs];
-      if (intlQs.length < INTL_PER_SET) {
-        combined.push(...pickIndiaQuestions(INTL_PER_SET - intlQs.length));
-      }
-
-      currentSet = shuffle(combined);
-      currentIndex = 0;
-      score = 0;
-
-      loadingScreen.classList.add("hidden");
-      quizScreen.classList.remove("hidden");
-      loadQuestion();
-    }
-
-    function startTimer() {
-      clearInterval(timerInterval);
-      timeLeft = QUESTION_TIME;
-      updateTimerDisplay();
-
-      timerInterval = setInterval(() => {
-        timeLeft--;
-        updateTimerDisplay();
-        if (timeLeft <= 0) {
-          clearInterval(timerInterval);
-          handleTimeout();
-        }
-      }, 1000);
-    }
-
-    function updateTimerDisplay() {
-      timerBadgeEl.textContent = `⏱ ${timeLeft}s`;
-      timerBadgeEl.classList.remove("warning", "danger");
-      if (timeLeft <= 5) timerBadgeEl.classList.add("danger");
-      else if (timeLeft <= 10) timerBadgeEl.classList.add("warning");
-    }
-
-    function handleTimeout() {
-      const current = currentSet[currentIndex];
-      const allButtons = optionsContainerEl.querySelectorAll(".option-btn");
-      allButtons.forEach((b) => (b.disabled = true));
-      allButtons[current.answer].classList.add("correct");
-      timeoutMsgEl.textContent = "Time's up! Correct answer highlighted.";
-      nextBtn.disabled = false;
-    }
-
-    function loadQuestion() {
-      const current = currentSet[currentIndex];
-      sourceTagEl.textContent = current.tag;
-      sourceTagEl.classList.toggle("intl", current.tag === "International");
-      qCountEl.textContent = `Question ${currentIndex + 1} / ${currentSet.length}`;
-      scoreTextEl.textContent = `Score: ${score}`;
-      progressFillEl.style.width = `${((currentIndex + 1) / currentSet.length) * 100}%`;
-      questionTextEl.textContent = current.q;
-      optionsContainerEl.innerHTML = "";
-      timeoutMsgEl.textContent = "";
-      nextBtn.disabled = true;
-      nextBtn.textContent =
-        currentIndex === currentSet.length - 1 ? "Finish Set" : "Next Question";
-
-      current.options.forEach((opt, idx) => {
-        const btn = document.createElement("button");
-        btn.className = "option-btn";
-        btn.textContent = opt;
-        btn.addEventListener("click", () => selectOption(idx, btn));
-        optionsContainerEl.appendChild(btn);
-      });
-
-      startTimer();
-    }
-
-    function selectOption(selectedIdx, clickedBtn) {
-      clearInterval(timerInterval);
-      const current = currentSet[currentIndex];
-      const allButtons = optionsContainerEl.querySelectorAll(".option-btn");
-      allButtons.forEach((b) => (b.disabled = true));
-
-      if (selectedIdx === current.answer) {
-        clickedBtn.classList.add("correct");
-        score++;
-        scoreTextEl.textContent = `Score: ${score}`;
-      } else {
-        clickedBtn.classList.add("wrong");
-        allButtons[current.answer].classList.add("correct");
-      }
-
-      nextBtn.disabled = false;
-    }
-
-    nextBtn.addEventListener("click", () => {
-      currentIndex++;
-      if (currentIndex < currentSet.length) loadQuestion();
-      else showResults();
-    });
-
-    function showResults() {
-      clearInterval(timerInterval);
-      quizScreen.classList.add("hidden");
-      resultScreen.classList.remove("hidden");
-      resultTitleEl.textContent = `Set ${setNumber} Completed!`;
-      finalScoreEl.textContent = `${score} / ${currentSet.length}`;
-
-      if (score >= 9) resultMessageEl.textContent = "Excellent! Ready for the next set?";
-      else if (score >= 6) resultMessageEl.textContent = "Great job! Try a fresh set of questions.";
-      else resultMessageEl.textContent = "Good effort! Jump into the next set to improve.";
-    }
-
-    nextSetBtn.addEventListener("click", () => {
-      setNumber++;
-      startNewSet();
-    });
-
-    startNewSet();
-  </script>
-</body>
-</html>
+      { q: "Who is called the 'Missile Man of India'?", options:

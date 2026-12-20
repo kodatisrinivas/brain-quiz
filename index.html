@@ -33,18 +33,39 @@
 
     .header {
       text-align: center;
-      margin-bottom: 18px;
+      margin-bottom: 14px;
     }
 
     .header h1 {
-      font-size: 1.6rem;
+      font-size: 1.55rem;
       color: #1e3a8a;
       margin-bottom: 4px;
     }
 
     .header p {
-      font-size: 0.9rem;
+      font-size: 0.88rem;
       color: #6b7280;
+    }
+
+    .tag-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .source-tag {
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: #fef3c7;
+      color: #92400e;
+    }
+
+    .source-tag.intl {
+      background: #dbeafe;
+      color: #1e40af;
     }
 
     .meta {
@@ -64,7 +85,6 @@
       border-radius: 999px;
       font-weight: 700;
       font-size: 0.85rem;
-      transition: background 0.2s, color 0.2s;
     }
 
     .timer-badge.warning {
@@ -83,7 +103,7 @@
       background: #e5e7eb;
       border-radius: 999px;
       overflow: hidden;
-      margin-bottom: 20px;
+      margin-bottom: 18px;
     }
 
     .progress-fill {
@@ -94,7 +114,7 @@
     }
 
     .question {
-      font-size: 1.15rem;
+      font-size: 1.12rem;
       font-weight: 700;
       line-height: 1.4;
       margin-bottom: 16px;
@@ -112,7 +132,7 @@
       width: 100%;
       text-align: left;
       padding: 12px 14px;
-      font-size: 1rem;
+      font-size: 0.98rem;
       font-weight: 500;
       background: #f3f4f6;
       border: 2px solid transparent;
@@ -139,10 +159,6 @@
       color: #991b1b;
     }
 
-    .option-btn:disabled {
-      cursor: default;
-    }
-
     .timeout-msg {
       text-align: center;
       font-size: 0.9rem;
@@ -162,11 +178,6 @@
       border: none;
       border-radius: 12px;
       cursor: pointer;
-      transition: background 0.2s ease;
-    }
-
-    .btn:hover {
-      background: #1d4ed8;
     }
 
     .btn:disabled {
@@ -174,15 +185,15 @@
       cursor: not-allowed;
     }
 
-    .result {
+    .loading, .result {
       text-align: center;
-      padding: 10px 0;
+      padding: 20px 0;
     }
 
     .result h2 {
       font-size: 1.5rem;
       color: #1e3a8a;
-      margin-bottom: 10px;
+      margin-bottom: 8px;
     }
 
     .score-big {
@@ -193,7 +204,7 @@
     }
 
     .result p {
-      font-size: 1rem;
+      font-size: 0.95rem;
       color: #4b5563;
       margin-bottom: 20px;
     }
@@ -207,13 +218,20 @@
   <div class="card">
     <div class="header">
       <h1>BrainBooster Quiz</h1>
-      <p>Indian General Knowledge Challenge</p>
+      <p id="set-subtitle">India + International Mixed • Set 1</p>
     </div>
 
-    <div id="quiz-screen">
-      <div class="meta">
-        <span id="q-count">Question 1 / 25</span>
+    <div id="loading-screen" class="loading">
+      <p>Loading fresh questions...</p>
+    </div>
+
+    <div id="quiz-screen" class="hidden">
+      <div class="tag-row">
+        <span class="source-tag" id="source-tag">India</span>
         <span class="timer-badge" id="timer-badge">⏱ 15s</span>
+      </div>
+      <div class="meta">
+        <span id="q-count">Question 1 / 10</span>
         <span id="score-text">Score: 0</span>
       </div>
       <div class="progress-bar">
@@ -227,162 +245,169 @@
     </div>
 
     <div id="result-screen" class="result hidden">
-      <h2>Quiz Completed!</h2>
-      <div class="score-big" id="final-score">0 / 25</div>
+      <h2 id="result-title">Set 1 Completed!</h2>
+      <div class="score-big" id="final-score">0 / 10</div>
       <p id="result-message"></p>
-      <button class="btn" id="restart-btn">Play Again</button>
+      <button class="btn" id="next-set-btn">Start Next Set (New Questions)</button>
     </div>
   </div>
 
   <script>
-    const QUESTION_TIME = 15; // Change this number to adjust seconds per question
+    const QUESTION_TIME = 15;
+    const INDIA_PER_SET = 5;
+    const INTL_PER_SET = 5;
 
-    const questions = [
-      {
-        q: "What is the capital of India?",
-        options: ["Mumbai", "New Delhi", "Kolkata", "Hyderabad"],
-        answer: 1
-      },
-      {
-        q: "Which is the national animal of India?",
-        options: ["Asiatic Lion", "Indian Elephant", "Bengal Tiger", "Peacock"],
-        answer: 2
-      },
-      {
-        q: "Which river is known as the 'Ganga of the South' (Dakshin Ganga)?",
-        options: ["Krishna", "Godavari", "Kaveri", "Tungabhadra"],
-        answer: 1
-      },
-      {
-        q: "Who is known as the 'Father of the Indian Constitution'?",
-        options: ["Mahatma Gandhi", "Jawaharlal Nehru", "Dr. B. R. Ambedkar", "Sardar Vallabhbhai Patel"],
-        answer: 2
-      },
-      {
-        q: "In which city is the famous Charminar located?",
-        options: ["Vijayawada", "Bengaluru", "Chennai", "Hyderabad"],
-        answer: 3
-      },
-      {
-        q: "What is the national bird of India?",
-        options: ["Parrot", "Indian Peacock", "Sparrow", "Eagle"],
-        answer: 1
-      },
-      {
-        q: "Which Indian space agency launched the Chandrayaan-3 mission to the Moon?",
-        options: ["NASA", "ISRO", "DRDO", "BARC"],
-        answer: 1
-      },
-      {
-        q: "Who wrote the Indian National Anthem 'Jana Gana Mana'?",
-        options: ["Bankim Chandra Chatterjee", "Rabindranath Tagore", "Sarojini Naidu", "Subramania Bharati"],
-        answer: 1
-      },
-      {
-        q: "Which is the largest state in India by area?",
-        options: ["Maharashtra", "Madhya Pradesh", "Rajasthan", "Uttar Pradesh"],
-        answer: 2
-      },
-      {
-        q: "Which Indian cricketer is known as the 'God of Cricket'?",
-        options: ["Virat Kohli", "MS Dhoni", "Sachin Tendulkar", "Kapil Dev"],
-        answer: 2
-      },
-      {
-        q: "When is India's Independence Day celebrated every year?",
-        options: ["January 26", "August 15", "October 2", "November 14"],
-        answer: 1
-      },
-      {
-        q: "Which monument in Agra is one of the Seven Wonders of the World?",
-        options: ["Qutub Minar", "Red Fort", "Taj Mahal", "Hawa Mahal"],
-        answer: 2
-      },
-      {
-        q: "What is the national flower of India?",
-        options: ["Rose", "Jasmine", "Lotus", "Sunflower"],
-        answer: 2
-      },
-      {
-        q: "Which festival is known as the 'Festival of Lights' in India?",
-        options: ["Holi", "Diwali", "Sankranti", "Onam"],
-        answer: 1
-      },
-      {
-        q: "Which city is known as the 'Pink City' of India?",
-        options: ["Udaipur", "Jaipur", "Jodhpur", "Mysuru"],
-        answer: 1
-      },
-      {
-        q: "Who was the first Prime Minister of independent India?",
-        options: ["Dr. Rajendra Prasad", "Sardar Patel", "Jawaharlal Nehru", "Lal Bahadur Shastri"],
-        answer: 2
-      },
-      {
-        q: "Which is the highest mountain peak located in India?",
-        options: ["Kanchenjunga", "Nanda Devi", "Anamudi", "Aravalli"],
-        answer: 0
-      },
-      {
-        q: "What are the three colors of the Indian National Flag from top to bottom?",
-        options: ["Green, White, Saffron", "Saffron, White, Green", "White, Saffron, Green", "Blue, White, Saffron"],
-        answer: 1
-      },
-      {
-        q: "How many spokes are there in the Ashoka Chakra on the Indian flag?",
-        options: ["12", "18", "24", "32"],
-        answer: 2
-      },
-      {
-        q: "Which harvest festival is widely celebrated in Telangana and Andhra Pradesh in January?",
-        options: ["Bihu", "Makar Sankranti", "Lohri", "Baisakhi"],
-        answer: 1
-      },
-      {
-        q: "Who is called the 'Missile Man of India'?",
-        options: ["Vikram Sarabhai", "C. V. Raman", "Dr. A. P. J. Abdul Kalam", "Homi Bhabha"],
-        answer: 2
-      },
-      {
-        q: "Which is the game historically associated with India's 8 Olympic gold medals?",
-        options: ["Cricket", "Kabaddi", "Field Hockey", "Badminton"],
-        answer: 2
-      },
-      {
-        q: "Which Indian city is known as the 'Silicon Valley of India'?",
-        options: ["Hyderabad", "Pune", "Bengaluru", "Chennai"],
-        answer: 2
-      },
-      {
-        q: "Which classical dance form originated in Andhra Pradesh?",
-        options: ["Bharatanatyam", "Kathak", "Kuchipudi", "Odissi"],
-        answer: 2
-      },
-      {
-        q: "What is the currency of India?",
-        options: ["Dollar", "Indian Rupee", "Taka", "Dirham"],
-        answer: 1
-      }
+    const indiaBank = [
+      { q: "What is the capital of India?", options: ["Mumbai", "New Delhi", "Kolkata", "Hyderabad"], answer: 1 },
+      { q: "Which is the national animal of India?", options: ["Asiatic Lion", "Indian Elephant", "Bengal Tiger", "Peacock"], answer: 2 },
+      { q: "Which river is known as the 'Ganga of the South' (Dakshin Ganga)?", options: ["Krishna", "Godavari", "Kaveri", "Tungabhadra"], answer: 1 },
+      { q: "Who is known as the 'Father of the Indian Constitution'?", options: ["Mahatma Gandhi", "Jawaharlal Nehru", "Dr. B. R. Ambedkar", "Sardar Vallabhbhai Patel"], answer: 2 },
+      { q: "In which city is the famous Charminar located?", options: ["Vijayawada", "Bengaluru", "Chennai", "Hyderabad"], answer: 3 },
+      { q: "What is the national bird of India?", options: ["Parrot", "Indian Peacock", "Sparrow", "Eagle"], answer: 1 },
+      { q: "Which Indian space agency launched Chandrayaan-3?", options: ["NASA", "ISRO", "DRDO", "BARC"], answer: 1 },
+      { q: "Who wrote the Indian National Anthem 'Jana Gana Mana'?", options: ["Bankim Chandra Chatterjee", "Rabindranath Tagore", "Sarojini Naidu", "Subramania Bharati"], answer: 1 },
+      { q: "Which is the largest state in India by area?", options: ["Maharashtra", "Madhya Pradesh", "Rajasthan", "Uttar Pradesh"], answer: 2 },
+      { q: "Which Indian cricketer is known as the 'God of Cricket'?", options: ["Virat Kohli", "MS Dhoni", "Sachin Tendulkar", "Kapil Dev"], answer: 2 },
+      { q: "When is India's Independence Day celebrated?", options: ["January 26", "August 15", "October 2", "November 14"], answer: 1 },
+      { q: "Which monument in Agra is one of the Seven Wonders of the World?", options: ["Qutub Minar", "Red Fort", "Taj Mahal", "Hawa Mahal"], answer: 2 },
+      { q: "What is the national flower of India?", options: ["Rose", "Jasmine", "Lotus", "Sunflower"], answer: 2 },
+      { q: "Which city is known as the 'Pink City' of India?", options: ["Udaipur", "Jaipur", "Jodhpur", "Mysuru"], answer: 1 },
+      { q: "Who was the first Prime Minister of independent India?", options: ["Dr. Rajendra Prasad", "Sardar Patel", "Jawaharlal Nehru", "Lal Bahadur Shastri"], answer: 2 },
+      { q: "Which is the highest mountain peak located in India?", options: ["Kanchenjunga", "Nanda Devi", "Anamudi", "Aravalli"], answer: 0 },
+      { q: "How many spokes are there in the Ashoka Chakra on the Indian flag?", options: ["12", "18", "24", "32"], answer: 2 },
+      { q: "Which harvest festival is widely celebrated in Telangana and Andhra Pradesh in January?", options: ["Bihu", "Makar Sankranti", "Lohri", "Baisakhi"], answer: 1 },
+      { q: "Who is called the 'Missile Man of India'?", options: ["Vikram Sarabhai", "C. V. Raman", "Dr. A. P. J. Abdul Kalam", "Homi Bhabha"], answer: 2 },
+      { q: "Which classical dance form originated in Andhra Pradesh?", options: ["Bharatanatyam", "Kathak", "Kuchipudi", "Odissi"], answer: 2 },
+      { q: "Which Indian city is known as the 'Silicon Valley of India'?", options: ["Hyderabad", "Pune", "Bengaluru", "Chennai"], answer: 2 },
+      { q: "Which is the longest river flowing entirely within India?", options: ["Ganga", "Godavari", "Yamuna", "Narmada"], answer: 1 },
+      { q: "Who was the first President of India?", options: ["Dr. S. Radhakrishnan", "Dr. Rajendra Prasad", "Zakir Husain", "V. V. Giri"], answer: 1 },
+      { q: "In which state is the famous Sun Temple of Konark located?", options: ["West Bengal", "Odisha", "Bihar", "Assam"], answer: 1 },
+      { q: "What is the currency of India?", options: ["Dollar", "Indian Rupee", "Taka", "Dirham"], answer: 1 }
     ];
 
+    let usedIndiaIndices = [];
+    let sessionToken = null;
+    let currentSet = [];
+    let setNumber = 1;
     let currentIndex = 0;
     let score = 0;
     let timeLeft = QUESTION_TIME;
     let timerInterval = null;
 
+    const loadingScreen = document.getElementById("loading-screen");
     const quizScreen = document.getElementById("quiz-screen");
     const resultScreen = document.getElementById("result-screen");
-    const qCountEl = document.getElementById("q-count");
+    const setSubtitleEl = document.getElementById("set-subtitle");
+    const sourceTagEl = document.getElementById("source-tag");
     const timerBadgeEl = document.getElementById("timer-badge");
+    const qCountEl = document.getElementById("q-count");
     const scoreTextEl = document.getElementById("score-text");
     const progressFillEl = document.getElementById("progress-fill");
     const questionTextEl = document.getElementById("question-text");
     const optionsContainerEl = document.getElementById("options-container");
     const timeoutMsgEl = document.getElementById("timeout-msg");
     const nextBtn = document.getElementById("next-btn");
+    const resultTitleEl = document.getElementById("result-title");
     const finalScoreEl = document.getElementById("final-score");
     const resultMessageEl = document.getElementById("result-message");
-    const restartBtn = document.getElementById("restart-btn");
+    const nextSetBtn = document.getElementById("next-set-btn");
+
+    function shuffle(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function decodeHTML(str) {
+      const txt = document.createElement("textarea");
+      txt.innerHTML = str;
+      return txt.value;
+    }
+
+    function pickIndiaQuestions(count) {
+      let available = indiaBank
+        .map((_, idx) => idx)
+        .filter((idx) => !usedIndiaIndices.includes(idx));
+
+      if (available.length < count) {
+        usedIndiaIndices = [];
+        available = indiaBank.map((_, idx) => idx);
+      }
+
+      const chosen = shuffle(available).slice(0, count);
+      usedIndiaIndices.push(...chosen);
+      return chosen.map((idx) => ({ ...indiaBank[idx], tag: "India" }));
+    }
+
+    async function ensureToken() {
+      if (sessionToken) return;
+      try {
+        const res = await fetch("https://opentdb.com/api_token.php?command=request");
+        const data = await res.json();
+        if (data.response_code === 0) sessionToken = data.token;
+      } catch (e) {
+        sessionToken = null;
+      }
+    }
+
+    async function fetchInternationalQuestions(count) {
+      try {
+        await ensureToken();
+        const url = `https://opentdb.com/api.php?amount=${count}&type=multiple${sessionToken ? `&token=${sessionToken}` : ""}`;
+        const res = await fetch(url);
+        const data = await res.json();
+
+        if (data.response_code === 4 && sessionToken) {
+          await fetch(`https://opentdb.com/api_token.php?command=reset&token=${sessionToken}`);
+          return fetchInternationalQuestions(count);
+        }
+
+        if (data.response_code === 0 && data.results.length > 0) {
+          return data.results.map((item) => {
+            const correct = decodeHTML(item.correct_answer);
+            const allOpts = shuffle([
+              correct,
+              ...item.incorrect_answers.map(decodeHTML)
+            ]);
+            return {
+              q: decodeHTML(item.question),
+              options: allOpts,
+              answer: allOpts.indexOf(correct),
+              tag: "International"
+            };
+          });
+        }
+      } catch (e) {
+        // Offline fallback
+      }
+      return [];
+    }
+
+    async function startNewSet() {
+      loadingScreen.classList.remove("hidden");
+      quizScreen.classList.add("hidden");
+      resultScreen.classList.add("hidden");
+      setSubtitleEl.textContent = `India + International Mixed • Set ${setNumber}`;
+
+      const indiaQs = pickIndiaQuestions(INDIA_PER_SET);
+      const intlQs = await fetchInternationalQuestions(INTL_PER_SET);
+
+      let combined = [...indiaQs, ...intlQs];
+      if (intlQs.length < INTL_PER_SET) {
+        combined.push(...pickIndiaQuestions(INTL_PER_SET - intlQs.length));
+      }
+
+      currentSet = shuffle(combined);
+      currentIndex = 0;
+      score = 0;
+
+      loadingScreen.classList.add("hidden");
+      quizScreen.classList.remove("hidden");
+      loadQuestion();
+    }
 
     function startTimer() {
       clearInterval(timerInterval);
@@ -392,7 +417,6 @@
       timerInterval = setInterval(() => {
         timeLeft--;
         updateTimerDisplay();
-
         if (timeLeft <= 0) {
           clearInterval(timerInterval);
           handleTimeout();
@@ -403,15 +427,12 @@
     function updateTimerDisplay() {
       timerBadgeEl.textContent = `⏱ ${timeLeft}s`;
       timerBadgeEl.classList.remove("warning", "danger");
-      if (timeLeft <= 5) {
-        timerBadgeEl.classList.add("danger");
-      } else if (timeLeft <= 10) {
-        timerBadgeEl.classList.add("warning");
-      }
+      if (timeLeft <= 5) timerBadgeEl.classList.add("danger");
+      else if (timeLeft <= 10) timerBadgeEl.classList.add("warning");
     }
 
     function handleTimeout() {
-      const current = questions[currentIndex];
+      const current = currentSet[currentIndex];
       const allButtons = optionsContainerEl.querySelectorAll(".option-btn");
       allButtons.forEach((b) => (b.disabled = true));
       allButtons[current.answer].classList.add("correct");
@@ -420,16 +441,18 @@
     }
 
     function loadQuestion() {
-      const current = questions[currentIndex];
-      qCountEl.textContent = `Question ${currentIndex + 1} / ${questions.length}`;
+      const current = currentSet[currentIndex];
+      sourceTagEl.textContent = current.tag;
+      sourceTagEl.classList.toggle("intl", current.tag === "International");
+      qCountEl.textContent = `Question ${currentIndex + 1} / ${currentSet.length}`;
       scoreTextEl.textContent = `Score: ${score}`;
-      progressFillEl.style.width = `${((currentIndex + 1) / questions.length) * 100}%`;
+      progressFillEl.style.width = `${((currentIndex + 1) / currentSet.length) * 100}%`;
       questionTextEl.textContent = current.q;
       optionsContainerEl.innerHTML = "";
       timeoutMsgEl.textContent = "";
       nextBtn.disabled = true;
       nextBtn.textContent =
-        currentIndex === questions.length - 1 ? "See Results" : "Next Question";
+        currentIndex === currentSet.length - 1 ? "Finish Set" : "Next Question";
 
       current.options.forEach((opt, idx) => {
         const btn = document.createElement("button");
@@ -444,7 +467,7 @@
 
     function selectOption(selectedIdx, clickedBtn) {
       clearInterval(timerInterval);
-      const current = questions[currentIndex];
+      const current = currentSet[currentIndex];
       const allButtons = optionsContainerEl.querySelectorAll(".option-btn");
       allButtons.forEach((b) => (b.disabled = true));
 
@@ -462,37 +485,28 @@
 
     nextBtn.addEventListener("click", () => {
       currentIndex++;
-      if (currentIndex < questions.length) {
-        loadQuestion();
-      } else {
-        showResults();
-      }
+      if (currentIndex < currentSet.length) loadQuestion();
+      else showResults();
     });
 
     function showResults() {
       clearInterval(timerInterval);
       quizScreen.classList.add("hidden");
       resultScreen.classList.remove("hidden");
-      finalScoreEl.textContent = `${score} / ${questions.length}`;
+      resultTitleEl.textContent = `Set ${setNumber} Completed!`;
+      finalScoreEl.textContent = `${score} / ${currentSet.length}`;
 
-      if (score >= 22) {
-        resultMessageEl.textContent = "Excellent! You're an India GK champion!";
-      } else if (score >= 15) {
-        resultMessageEl.textContent = "Great job! You know your India GK well.";
-      } else {
-        resultMessageEl.textContent = "Good effort! Play again to beat your score.";
-      }
+      if (score >= 9) resultMessageEl.textContent = "Excellent! Ready for the next set?";
+      else if (score >= 6) resultMessageEl.textContent = "Great job! Try a fresh set of questions.";
+      else resultMessageEl.textContent = "Good effort! Jump into the next set to improve.";
     }
 
-    restartBtn.addEventListener("click", () => {
-      currentIndex = 0;
-      score = 0;
-      resultScreen.classList.add("hidden");
-      quizScreen.classList.remove("hidden");
-      loadQuestion();
+    nextSetBtn.addEventListener("click", () => {
+      setNumber++;
+      startNewSet();
     });
 
-    loadQuestion();
+    startNewSet();
   </script>
 </body>
 </html>

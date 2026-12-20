@@ -50,10 +50,31 @@
     .meta {
       display: flex;
       justify-content: space-between;
+      align-items: center;
       font-size: 0.9rem;
       font-weight: 600;
       color: #374151;
       margin-bottom: 10px;
+    }
+
+    .timer-badge {
+      background: #e0e7ff;
+      color: #1e3a8a;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.85rem;
+      transition: background 0.2s, color 0.2s;
+    }
+
+    .timer-badge.warning {
+      background: #ffedd5;
+      color: #c2410c;
+    }
+
+    .timer-badge.danger {
+      background: #fee2e2;
+      color: #dc2626;
     }
 
     .progress-bar {
@@ -84,7 +105,7 @@
       display: flex;
       flex-direction: column;
       gap: 10px;
-      margin-bottom: 18px;
+      margin-bottom: 14px;
     }
 
     .option-btn {
@@ -120,6 +141,15 @@
 
     .option-btn:disabled {
       cursor: default;
+    }
+
+    .timeout-msg {
+      text-align: center;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: #dc2626;
+      margin-bottom: 12px;
+      min-height: 20px;
     }
 
     .btn {
@@ -183,6 +213,7 @@
     <div id="quiz-screen">
       <div class="meta">
         <span id="q-count">Question 1 / 25</span>
+        <span class="timer-badge" id="timer-badge">⏱ 15s</span>
         <span id="score-text">Score: 0</span>
       </div>
       <div class="progress-bar">
@@ -191,6 +222,7 @@
 
       <div class="question" id="question-text"></div>
       <div class="options" id="options-container"></div>
+      <div class="timeout-msg" id="timeout-msg"></div>
       <button class="btn" id="next-btn" disabled>Next Question</button>
     </div>
 
@@ -203,6 +235,8 @@
   </div>
 
   <script>
+    const QUESTION_TIME = 15; // Change this number to adjust seconds per question
+
     const questions = [
       {
         q: "What is the capital of India?",
@@ -333,18 +367,57 @@
 
     let currentIndex = 0;
     let score = 0;
+    let timeLeft = QUESTION_TIME;
+    let timerInterval = null;
 
     const quizScreen = document.getElementById("quiz-screen");
     const resultScreen = document.getElementById("result-screen");
     const qCountEl = document.getElementById("q-count");
+    const timerBadgeEl = document.getElementById("timer-badge");
     const scoreTextEl = document.getElementById("score-text");
     const progressFillEl = document.getElementById("progress-fill");
     const questionTextEl = document.getElementById("question-text");
     const optionsContainerEl = document.getElementById("options-container");
+    const timeoutMsgEl = document.getElementById("timeout-msg");
     const nextBtn = document.getElementById("next-btn");
     const finalScoreEl = document.getElementById("final-score");
     const resultMessageEl = document.getElementById("result-message");
     const restartBtn = document.getElementById("restart-btn");
+
+    function startTimer() {
+      clearInterval(timerInterval);
+      timeLeft = QUESTION_TIME;
+      updateTimerDisplay();
+
+      timerInterval = setInterval(() => {
+        timeLeft--;
+        updateTimerDisplay();
+
+        if (timeLeft <= 0) {
+          clearInterval(timerInterval);
+          handleTimeout();
+        }
+      }, 1000);
+    }
+
+    function updateTimerDisplay() {
+      timerBadgeEl.textContent = `⏱ ${timeLeft}s`;
+      timerBadgeEl.classList.remove("warning", "danger");
+      if (timeLeft <= 5) {
+        timerBadgeEl.classList.add("danger");
+      } else if (timeLeft <= 10) {
+        timerBadgeEl.classList.add("warning");
+      }
+    }
+
+    function handleTimeout() {
+      const current = questions[currentIndex];
+      const allButtons = optionsContainerEl.querySelectorAll(".option-btn");
+      allButtons.forEach((b) => (b.disabled = true));
+      allButtons[current.answer].classList.add("correct");
+      timeoutMsgEl.textContent = "Time's up! Correct answer highlighted.";
+      nextBtn.disabled = false;
+    }
 
     function loadQuestion() {
       const current = questions[currentIndex];
@@ -353,6 +426,7 @@
       progressFillEl.style.width = `${((currentIndex + 1) / questions.length) * 100}%`;
       questionTextEl.textContent = current.q;
       optionsContainerEl.innerHTML = "";
+      timeoutMsgEl.textContent = "";
       nextBtn.disabled = true;
       nextBtn.textContent =
         currentIndex === questions.length - 1 ? "See Results" : "Next Question";
@@ -364,9 +438,12 @@
         btn.addEventListener("click", () => selectOption(idx, btn));
         optionsContainerEl.appendChild(btn);
       });
+
+      startTimer();
     }
 
     function selectOption(selectedIdx, clickedBtn) {
+      clearInterval(timerInterval);
       const current = questions[currentIndex];
       const allButtons = optionsContainerEl.querySelectorAll(".option-btn");
       allButtons.forEach((b) => (b.disabled = true));
@@ -393,6 +470,7 @@
     });
 
     function showResults() {
+      clearInterval(timerInterval);
       quizScreen.classList.add("hidden");
       resultScreen.classList.remove("hidden");
       finalScoreEl.textContent = `${score} / ${questions.length}`;
